@@ -187,7 +187,7 @@ const Z=[
 {n:'MADISON HIGH: BUS LOOP',m:'BUS LOOP',lv:4,w:768,hp:50,at:14,de:10,cash:2.8,c:8,it:['tire','sign','can'],song:'mill',boss:'diesel',bx:620,doors:[[40,'bus']],l:[3,740],r:[5,24],paths:[[262,10,730,'FOOTBALL FIELD','gate'],[390,5,40,'FRONT DOORS','']],box:[['car',110,46,146,160,15],['',121,24,146,160,23],['crate',438,28,112,126,17],['bus',468,88,110,126,35]],stash:[530,118]},
 {n:'MADISON HIGH: MAIN HALL',m:'MAIN HALL',lv:5,w:768,hp:56,at:17,de:13,cash:3,c:9,it:['can','bone','ball'],song:'school',doors:[[378,'bake']],l:[4,390],r:[6,24],paths:[],box:[['cart',156,32,114,128,16],['crate',596,30,106,120,23],['crate',626,30,106,120,46],['',590,106,104,114,70,1]],stash:[684,108],wax:[420,740]},
 {n:'MADISON HIGH: CAFETERIA',m:'CAFETERIA',lv:6,w:576,hp:62,at:20,de:16,cash:3.4,c:8,it:['tray','tray','can'],song:'school',boss:'jo',bx:430,doors:[[76,'vend']],l:[5,740],r:[15,24],paths:[],box:[['table',190,84,117,128,14],['table',310,84,117,128,14],['table',190,84,150,162,14],['table',310,84,150,162,14],['',140,200,104,110,27,1]],stash:[330,107]},
-{n:'MADISON HIGH: THE GYM',m:'THE GYM',lv:7,w:448,hp:66,at:22,de:18,cash:3.5,c:0,it:['ball','ball','ball'],song:'boss',boss:'warden',bx:224,doors:[],l:[15,616],paths:[],box:[['vault',52,32,140,154,18],['bounce',366,34,140,154,8],['',20,150,104,110,24,1],['',20,150,104,110,40,1],['',20,150,104,110,56,1],['',278,150,104,110,24,1],['',278,150,104,110,40,1],['',278,150,104,110,56,1]],stash:[410,107]},
+{n:'MADISON HIGH: THE GYM',m:'THE GYM',lv:7,w:448,hp:66,at:22,de:18,cash:3.5,c:0,it:['ball','ball','ball'],song:'hush',boss:'warden',bx:224,doors:[],l:[15,616],paths:[],box:[['vault',52,32,140,154,18],['bounce',366,34,140,154,8],['',20,150,104,110,24,1],['',20,150,104,110,40,1],['',20,150,104,110,56,1],['',278,150,104,110,24,1],['',278,150,104,110,40,1],['',278,150,104,110,56,1]],stash:[410,107]},
 {n:'KINGWOOD GARDENS',m:'KINGWOOD',lv:3,home:-1,w:768,hp:38,at:9,de:6,cash:2,c:6,it:['crate','sign'],song:'park',boss:'twins',bx:190,doors:[[640,'tea']],l:[11,744],r:[1,700],paths:[],box:[['hedge',500,64,128,142,18],['hedge',560,30,146,160,30],['fountain',330,92,118,146,13],['stone',364,24,128,138,34,0,146.3],['hedge',60,64,146,160,18],['hedge',230,40,106,118,24]],stash:[376,133]},
 {n:'THE ROOFTOPS',m:'ROOFTOPS',lv:2,w:720,hp:32,at:8,de:4,cash:1.8,c:6,it:['can','sign'],song:'roof',doors:[],l:[1,346],r:[2,560],paths:[],pits:[[150,42],[336,48],[530,42]],box:[['vent',70,32,120,134,15],['crate',222,34,112,126,22],['tank',256,44,110,128,46],['vent',420,54,130,146,13],['vent',630,34,116,130,19]],stash:[278,119]},
 {n:'MADISON FOOTBALL FIELD',m:'FIELD',lv:3,w:768,hp:42,at:11,de:8,cash:2.3,c:8,it:['bone','ball'],song:'school',doors:[[110,'conc'],[690,'bus']],l:[2,610],r:[4,262],paths:[[462,13,40,'SPEEDWAY','gate']],box:[['sled',520,44,132,146,17],['bench',60,60,150,160,11],['',210,220,104,110,16,1],['',210,220,104,110,32,1],['',210,220,104,110,48,1]],stash:[414,107]},
@@ -396,7 +396,9 @@ function sfx(n){if(!AC)return;const t=AC.currentTime;({
 hit(){noise(t,.09,.35,300);tone(200,t,.08,.2,'square',60)},big(){noise(t,.2,.45,150);tone(160,t,.2,.25,'square',40)},swing(){noise(t,.05,.08,3000)},jump(){tone(220,t,.14,.1,'square',520)},
 coin(){tone(988,t,.06,.12);tone(1319,t+.06,.16,.12)},ope(){tone(420,t,.1,.16,'square',560);tone(520,t+.1,.22,.16,'square',130)},pick(){tone(330,t,.05,.12);tone(440,t+.05,.06,.12)},
 chug(){noise(t,.06,.12,400)},sel(){tone(660,t,.05,.1)},buy(){[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.06,.08,.12))},no(){tone(140,t,.18,.15)},horn(){tone(311,t,.4,.12);tone(392,t,.4,.12)},baa(){for(let i=0;i<7;i++)tone(i%2?330:300,t+i*.05,.05,.13,'sawtooth')}})[n]()}
-const S=(bpm,ch,lead,dr='k.h.s.h.')=>({bpm,ch:ch.split(' '),lead:lead.replace(/\|/g,' ').trim().split(/\s+/),dr});
+const line=l=>l.replace(/\|/g,' ').trim().split(/\s+/);
+// o: two = second voice, duo = whose voice is whose, low = near silence, gal = gallop bass. A bar is as long as its drum pattern.
+const S=(bpm,ch,lead,dr='k.h.s.h.',o={})=>({bpm,ch:ch.split(' '),lead:line(lead),dr,...o,two:o.two&&line(o.two)});
 const SONG={
 title:S(132,'A E Fsm D A E D E','A4 . Cs5 . E5 - Cs5 E5|Gs5 - E5 - B4 - . B4|A4 . Cs5 . Fs5 - E5 Cs5|D5 - Fs5 - A5 - - .|A5 . Gs5 . E5 - Cs5 E5|B4 - E5 - Gs5 - . E5|Fs5 E5 D5 Cs5 D5 - Fs5 -|E5 - - - . E4 Gs4 B4'),
 street:S(152,'E E A E B A E B E G A E C D E E','E5 . E5 G5 . E5 D5 B4|D5 E5 - . . B4 D5 E5|A5 . A5 G5 . E5 D5 E5|G5 E5 - - . . . .|Fs5 . Fs5 A5 . Fs5 Ds5 B4|Cs5 . E5 . A4 B4 Cs5 E5|B4 . D5 . E5 G5 Gs5 B5|A5 Fs5 Ds5 - B4 . . .|B5 - . G5 E5 . G5 .|B5 - A5 G5 D5 - . .|A5 - . E5 Cs5 . E5 .|Gs5 - B4 - E5 - . .|C5 . E5 . G5 - E5 G5|A5 . Fs5 . D5 - Fs5 A5|B5 - - G5 - E5 D5 B4|E5 - . . E4 . E4 .'),
@@ -410,14 +412,24 @@ fair:S(156,'C C G G G G C C F F C C D G C G','E5 G5 E5 G5 C6 - G5 -|E5 G5 E5 C5 
 track:S(180,'E E G A E E D E','E5 . E5 E5 . G5 . E5|B5 . A5 G5 . E5 D5 .|G5 . G5 G5 . B5 . G5|A5 - Cs5 - E5 - A5 -|E5 . E5 E5 . G5 . E5|Gs5 . B5 . E5 . Gs5 .|D5 . Fs5 A5 . Fs5 D5 .|E5 - - . B4 D5 Ds5 .','k.sks.sk'),
 mall:S(116,'F Dm Bb C Am Dm Gm C','A5 - . F5 . G5 A5 .|F5 - D5 - . . A4 .|D5 . F5 . Bb5 - A5 G5|E5 - G5 - C5 - . .|C6 - . A5 . E5 C5 .|D5 - F5 - A5 - . .|Bb5 . A5 . G5 - D5 -|E5 - G5 - Bb4 - . .','k..sk.s.'),
 pipes:S(124,'Cm Cm Ab G Cm Fm G G','C5 . . Ds5 . . C5 .|G4 - . . C5 . Ds5 .|Gs4 . C5 . Ds5 - C5 .|B4 - - . G4 . B4 .|C5 . G5 . Ds5 . C5 .|F5 - . Ds5 C5 . Gs4 .|G4 . B4 . D5 . F5 .|B4 - - . . . . .','k..h.sh.'),
-shop:S(120,'F Gm C F Bb F C F','A4 C5 F5 - E5 D5 C5 -|Bb4 D5 G5 - F5 - D5 -|E5 . G5 . Bb5 - G5 E5|F5 - C5 - A4 - . .|D5 F5 Bb5 - A5 - F5 -|C5 F5 A5 - F5 - C5 -|Bb4 G4 E5 - D5 - C5 -|F5 - - . . . . .','k...s...')};
+shop:S(120,'F Gm C F Bb F C F','A4 C5 F5 - E5 D5 C5 -|Bb4 D5 G5 - F5 - D5 -|E5 . G5 . Bb5 - G5 E5|F5 - C5 - A4 - . .|D5 F5 Bb5 - A5 - F5 -|C5 F5 A5 - F5 - C5 -|Bb4 G4 E5 - D5 - C5 -|F5 - - . . . . .','k...s...'),
+hush:S(92,'Em Em F Em','. . . . . . . .|B4 - - . . . As4 B4|. . . . . . . .|E4 - - - . . . .','kk......',{low:1}),
+twins:S(172,'Am Am G G F F E E Am Am C C Dm E Am E','A5 A5 . C6 . A5 G5 E5|. . . . . . . .|G5 G5 . B5 . G5 D5 B4|. . . . . . . .|F5 . A5 . C6 . A5 F5|. . . . . . . .|E5 . Gs5 . B5 - - .|E5 Gs5 B5 Gs5 E5 - - .|A5 . C6 . B5 . A5 .|E5 - . E5 A5 - . .|G5 . C6 . B5 . G5 .|E5 - . E5 G5 - . .|F5 A5 D6 A5 F5 - D5 -|E5 Gs5 B5 Gs5 E5 - Gs5 -|A5 . E5 . C6 . E5 .|B5 . Gs5 . E5 - . .','k.s.kks.',{duo:['charlie','chris'],
+ two:'. . . . . . . .|A4 A4 . C5 . A4 G4 E4|. . . . . . . .|G4 G4 . B4 . D5 B4 G4|. . . . . . . .|F4 . A4 . C5 . A4 F4|. . . . . . . .|B4 E5 Gs5 E5 B4 - - .|E5 . A5 . G5 . E5 .|C5 - . C5 E5 - . .|E5 . G5 . G5 . E5 .|C5 - . C5 E5 - . .|D5 F5 A5 F5 D5 - A4 -|B4 E5 Gs5 E5 B4 - E5 -|C5 . A4 . E5 . A4 .|Gs5 . E5 . B4 - . .'}),
+buck:S(204,'Dm Dm Bb C Dm F Gm A Dm Dm F C Bb Gm A A','D5 - D5 F5 - D5|A5 - F5 D5 - .|Bb5 - F5 D5 - F5|C6 - G5 E5 - G5|A5 - A5 F5 - A5|C6 - A5 F5 - .|Bb5 - A5 G5 - D5|E5 - Cs5 A4 - .|D6 - - A5 - D6|F5 - A5 D6 - .|C6 - - A5 - C6|G5 - E5 C5 - .|D5 F5 Bb5 - A5 Bb5|G5 - Bb5 D6 - Bb5|A5 - E5 Cs5 - E5|A5 - - - . .','k.hs.k',{gal:1}),
+warden:S(188,'Em Em F F Em Em C B Em G D Am C D B B','E5 . E4 E5 . E4 G5 Fs5|E5 . E4 B5 . E4 As5 B5|F5 . F4 F5 . F4 A5 G5|F5 . A5 C6 - . C6 B5|E5 . E4 E5 . E4 G5 Fs5|E5 . G5 B5 - . E6 -|C6 - G5 - E5 - G5 -|Ds5 Fs5 B5 Ds6 - - . .|E6 - - - D6 - B5 -|G5 - - B5 D6 - - .|A5 - - - Fs5 - A5 -|C6 - B5 - A5 - - .|G5 - C6 - E6 - D6 C6|D6 - A5 - Fs5 - A5 -|B5 B5 . B5 Ds6 . B5 .|Fs5 B5 Ds6 Fs6 - - . .','kksskksk',{
+ two:'B4 . . B4 . . . .|G4 . . G4 . . . .|C5 . . C5 . . . .|A4 . . A4 - . A4 .|B4 . . B4 . . . .|G4 . B4 E5 - . G5 -|E5 - C5 - G4 - C5 -|B4 Ds5 Fs5 B5 - - . .|G5 - - - Fs5 - G5 -|B4 - - D5 G5 - - .|Fs5 - - - D5 - Fs5 -|E5 - D5 - C5 - - .|E5 - G5 - C6 - B5 A5|A5 - Fs5 - D5 - Fs5 -|Fs5 Fs5 . Fs5 Fs5 . Fs5 .|Ds5 Fs5 B5 Ds6 - - . .'})};
 const tri=c=>{const m=/([A-G](?:s|b)?)(m)?/.exec(c),r=midi(m[1]+'3');return[r,r+(m[2]?3:4),r+7]};
+const bossSong=()=>{const b=Z[zone].boss;return SONG[b]?b:'boss'};
 function play(n){if(song!==n){song=n;step=0;if(AC)nextT=Math.max(nextT,AC.currentTime+.05)}}
 setInterval(()=>{if(!AC||!song||document.hidden)return;const s=SONG[song],d=30/s.bpm;if(nextT<AC.currentTime-.3)nextT=AC.currentTime;
- while(nextT<AC.currentTime+.15){const i=step%s.lead.length,b=i%8,n=s.lead[i],c=tri(s.ch[(i>>3)%s.ch.length]),t=nextT;
- if(/[A-G]/.test(n)){let l=1;while(s.lead[(i+l)%s.lead.length]==='-'&&l<8)l++;tone(hz(midi(n)),t,d*l*.92,.09)}
- tone(hz(c[b%3]+12),t,d*.45,.03);tone(hz(c[(b+1)%3]+12),t+d/2,d*.45,.03);
- tone(hz(c[0]-12+(b===3||b===7?12:b===6?7:0)),t,d*.8,.2,'triangle');
+ while(nextT<AC.currentTime+.15){const bar=s.dr.length,i=step%s.lead.length,b=i%bar,c=tri(s.ch[(i/bar|0)%s.ch.length]),t=nextT;
+ // twins: each brother is one voice, and his part stops when he's out cold
+ const on=v=>!s.duo||!boss||E.some(e=>e.boss===s.duo[v]&&!e.gone&&e.hp>0);
+ const sing=(a,v)=>{if(/[A-G]/.test(a[i])){let l=1;while(a[(i+l)%a.length]==='-'&&l<8)l++;tone(hz(midi(a[i])),t,d*l*.92,v)}};
+ if(on(0))sing(s.lead,s.low?.05:.09);if(s.two&&on(1))sing(s.two,s.duo?.085:.05);
+ if(!s.low){tone(hz(c[b%3]+12),t,d*.45,.03);tone(hz(c[(b+1)%3]+12),t+d/2,d*.45,.03)}
+ if(s.low?b<2:!s.gal||b%3!==1)tone(hz(c[0]-12+(b===3||b===7?12:b===6?7:0)),t,d*.8,.2,'triangle');
  const k=s.dr[b];if(k==='k')tone(130,t,.09,.28,'triangle',40);if(k==='s')noise(t,.12,.13,1000);if(k==='h')noise(t,.03,.05,6000);
  step++;nextT+=d}},40);
 function mute(){muted=!muted;if(master)master.gain.value=muted?0:.5;$('mute').textContent='M: sound '+(muted?'off':'on')}
@@ -605,7 +617,7 @@ function bossDown(b){
 function bossStart(q){
  boss=foe(q.boss==='twins'?'charlie':q.boss);const all=[boss];if(q.boss==='twins')all.push(foe('chris'));
  for(const b of all){b.x=b.boss==='chris'?Math.max(cam-10,-10):Math.min(cam+W+10,q.w+10);b.z=136;b.y=0;b.dir=b.boss==='chris'?1:-1}
- dialog(boss.name,boss.look,BOSS[q.boss].in,()=>{st='play';play('boss');banner=0;for(const b of all){b.x=b.boss==='chris'?Math.max(cam+14,12):Math.min(cam+W-14,q.w-12);b.y=Math.max(0,top(b))}})}
+ dialog(boss.name,boss.look,BOSS[q.boss].in,()=>{st='play';play(bossSong());banner=0;for(const b of all){b.x=b.boss==='chris'?Math.max(cam+14,12):Math.min(cam+W-14,q.w-12);b.y=Math.max(0,top(b))}})}
 function hazards(){const q=Z[zone],h=q.haz,all=[...P,...E];
  if(h&&--hzT<=0&&!runs.length){let i=Math.random()*h.z.length|0;if(boss&&boss.boss==='pete'){const p=pick(P);i=Math.abs(p.z-h.z[0])<Math.abs(p.z-h.z[1])?0:1}const v=h.v[i];runs.push({hz:1,k:h.k,z:h.z[i],v,x:v>0?-50:q.w+50,warn:55});hzT=h.every*(boss?.6:1);sfx('chug')}
  for(const o of runs){if(o.warn>0){o.warn--;continue}o.x+=o.v;if(o.k==='car'&&time%7===0&&Math.abs(o.x-cam-128)<170)sfx('chug');for(const e of all)if(hittable(e)&&Math.abs(e.z-o.z)<9&&Math.abs(e.x-o.x)<h.r&&e.y<h.h)hurt(e,Math.sign(o.v),h.pow,1,null)}
@@ -653,7 +665,7 @@ function playTick(){
 }
 function openShop(k,p){if(k==='bus')SHOP.bus.i=Z.map((q,z)=>[q.m,1,{go:z}]).filter(([,,f])=>seen[f.go]&&f.go!==zone&&Z[f.go].doors.some(d=>d[1]==='bus'));shop={k,p,sel:0,note:SHOP[k].hi,...SHOP[k]};st='shop';play('shop');sfx('sel')}
 function shopTick(){const n=shop.i.length+1;if(menu.d){shop.sel=(shop.sel+1)%n;sfx('sel')}if(menu.u){shop.sel=(shop.sel+n-1)%n;sfx('sel')}
- if(menu.b||menu.s||(menu.a||menu.j)&&shop.sel===n-1){st='play';play(boss?'boss':Z[zone].song);shop.p.z=ZMIN+10;for(const k in IN)IN[k].run=null;save();return}
+ if(menu.b||menu.s||(menu.a||menu.j)&&shop.sel===n-1){st='play';play(boss?bossSong():Z[zone].song);shop.p.z=ZMIN+10;for(const k in IN)IN[k].run=null;save();return}
  if(menu.a||menu.j){const [nm,c,f]=shop.i[shop.sel],p=shop.p;
   if('go'in f&&!boss&&p.cash>=c){p.cash-=c;sfx('horn');st='play';p.z=ZMIN+10;return go(f.go,1,Z[f.go].doors.find(d=>d[1]==='bus')[0])}
   if('go'in f&&boss){shop.note='NOT WITH THAT MANIAC CHASING YOU.';sfx('no');return}
@@ -820,7 +832,7 @@ document.fonts?.ready.then(size);
 addEventListener('resize',size);size();
 let last=0,acc=0,manual=false;
 function loop(t){requestAnimationFrame(loop);if(manual)return;acc=Math.min(acc+(t-last),100);last=t;let did=false;while(acc>=1000/60){update();acc-=1000/60;did=true}if(did){draw();show()}}
-self.RANSOM={TASK,get got(){return got},get runs(){return runs},ready,ground,top,KEYS,get cam(){return cam},get found(){return found},get seen(){return seen},set train(v){train=v},go,SONG,audio,get AC(){return AC},get master(){return master},grab,sprite,HERO,GANG,BOSS,SHOP,POSE,Z,bg,openShop,hurt,get two(){return two},get talk(){return talk},get s(){return{st,zone,P,E,I,cam,boss,bossDone,left,opes,time,beaten,shop}},manual(v){manual=v},step(n=1){while(n--)update();draw();show()},held,latch,enter,restore,setSt(v){st=v}};
+self.RANSOM={TASK,get got(){return got},get runs(){return runs},ready,ground,top,KEYS,get cam(){return cam},get found(){return found},get seen(){return seen},set train(v){train=v},go,SONG,get song(){return song},audio,get AC(){return AC},get master(){return master},grab,sprite,HERO,GANG,BOSS,SHOP,POSE,Z,bg,openShop,hurt,get two(){return two},get talk(){return talk},get s(){return{st,zone,P,E,I,cam,boss,bossDone,left,opes,time,beaten,shop}},manual(v){manual=v},step(n=1){while(n--)update();draw();show()},held,latch,enter,restore,setSt(v){st=v}};
 const hot=self.claude?.hot;hot?.snapshot?.(()=>st==='title'||!P.length||st==='end'?{}:{g:pack()});
 const boot=d=>{if(d?.g?.p?.length)restore(d.g);requestAnimationFrame(loop)};
 hot?.ready?hot.ready(boot):boot(hot?.data);
