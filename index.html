@@ -446,18 +446,43 @@ for(const b of document.querySelectorAll('#btns button')){const k='0'+b.dataset.
 let touchRun=false;{const p=$('pad'),mv=e=>{const r=p.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1;const s=(k,v)=>{if(v&&!held[k])latch[k]=1;held[k]=v?1:0};s('0l',x<-.3);s('0r',x>.3);s('0u',y<-.35);s('0d',y>.35);touchRun=Math.abs(x)>.85};
  p.onpointerdown=e=>{e.preventDefault();audio();p.setPointerCapture(e.pointerId);mv(e)};p.onpointermove=e=>{if(p.hasPointerCapture(e.pointerId))mv(e)};p.onpointerup=p.onpointercancel=()=>{for(const k of'lrud')held['0'+k]=0;touchRun=false}}
 let frame=0;
+/* Controllers. A controller only takes a seat once someone uses it, so ghost devices can't block player 2. own[i] = the controller player i holds. */
+let own=[null,null],seatOf={},rest={},was={},padN=0;
+const getPads=()=>{try{return[...(navigator.getGamepads?.()||[])].filter(g=>g&&g.connected!==false)}catch(e){return[]}};
+function readPad(g){const b=n=>!!g.buttons[n]?.pressed,ax=g.axes[0]||0,ay=g.axes[1]||0,r={l:b(14)||ax<-.4,r:b(15)||ax>.4,u:b(12)||ay<-.4,d:b(13)||ay>.4,a:b(2),b:b(1)||b(3),j:b(0),s:b(9)};
+ if(g.mapping!=='standard'){ // plain USB/Bluetooth pads: the D-pad is one axis, and buttons 12-15 are not directions
+  const big=g.buttons.length>=15;Object.assign(r,{l:ax<-.4,r:ax>.4,u:ay<-.4,d:ay>.4,a:big?b(3):b(2),b:big?b(1)||b(4):b(1)||b(3),s:big?b(11):b(9)});
+  const h=((g.axes[9]??9)+1)*3.5,n=Math.round(h);if(n>=0&&n<8&&Math.abs(h-n)<.1){r.u||=n<2||n===7;r.r||=n>0&&n<4;r.d||=n>2&&n<6;r.l||=n>4}}
+ return r}
+// when the number of players changes: one controller plus a keyboard means the controller is player 2
+function seat(){const L=getPads();seatOf={};own=two?(L.length===1?[null,L[0].index]:own):[own[0]??own[1],null]}
+function swapPads(){own.reverse();seatOf={};own.forEach((o,i)=>{if(o!=null)seatOf[o]=i})}
+function join(id){two=true;const a=P[0],p=newP(1);p.s={...a.s};p.te={...a.te};p.max=p.hp=a.max;p.x=clamp(a.x-14,12,Z[zone].w-12);p.z=a.z;if(top(p)<0)p.x=a.x;p.y=Math.max(top(p),a.y)+30;p.st='air';p.inv=90;P.push(p);
+ if(id==null)seat();else{own[1]=id;seatOf[id]=1;IN[1].raw={s:true}}sfx('buy');say(p.name+' JOINS THE FIGHT! ('+using(1)+')');save()}
+function leave(){const p=P[1];drop(p);if(P[0].hold===p)P[0].hold=null;P[0].cash+=p.cash;P.length=1;two=false;seat();sfx('sel');say(p.name+' WENT HOME AND LEFT YOU THE CASH.');save()}
+const using=i=>own[i]!=null?'CONTROLLER':'KEYBOARD';
+function pads(){const L=getPads(),G={};padN=L.length;
+ for(const g of L)G[g.index]=readPad(g);
+ own.forEach((o,i)=>{if(o!=null&&!G[o]){own[i]=null;if(st==='play'&&(two||!i))say(NAMES[i]+"'S CONTROLLER WENT AWAY. PRESS A BUTTON ON IT.")}});
+ for(const k in rest)if(!G[k]){delete rest[k];delete was[k]}
+ for(const g of L){const id=g.index,q=G[id],z=rest[id]??=g.mapping==='standard'?[0,0,0,0]:[...g.axes],on=g.buttons.some(b=>b.pressed)||g.axes.some((v,i)=>Math.abs(v-(z[i]??v))>.5);
+  if(!on||own.includes(id))continue;
+  if(two){let i=seatOf[id];if(i==null||own[i]!=null)i=own[0]==null&&(own[1]!=null||L.length>1)?0:1;if(own[i]==null){own[i]=id;seatOf[id]=i;if(st==='play')say(NAMES[i]+' HAS A CONTROLLER.')}}
+  else if(own[0]==null)own[0]=id;
+  else if(st==='play'&&!fade&&P.length===1&&P[0].hp>0){if(q.s&&!was[id]?.s)join(id);else if(msgT<=0)say('PLAYER 2: PRESS START TO JOIN!')}}
+ return G}
 function sample(){
- const pads=[...(navigator.getGamepads?.()||[])].filter(Boolean),out={};
+ const G=pads(),out={};
  for(let i=0;i<2;i++){const q=IN[i],raw={};
   for(const k of'lrudabjs')raw[k]=!!(held[i+k]||latch[i+k]||(i===0&&!two&&'lrud'.includes(k)&&(held['1'+k]||latch['1'+k])));
-  const g=two&&pads.length===1?(i===1?pads[0]:null):pads[i];
-  if(g){const b=n=>g.buttons[n]?.pressed,ax=g.axes[0]||0,ay=g.axes[1]||0;raw.l||=b(14)||ax<-.4;raw.r||=b(15)||ax>.4;raw.u||=b(12)||ay<-.4;raw.d||=b(13)||ay>.4;raw.a||=b(2);raw.b||=b(1)||b(3);raw.j||=b(0);raw.s||=b(9)}
+  const g=G[own[i]];if(g)for(const k in raw)raw[k]||=g[k];
   const prev=q.raw||{};q.p={};for(const k in raw)q.p[k]=raw[k]&&!prev[k];
   for(const k of'lr')if(q.p[k]){q.run=frame-(q.tap[k]??-99)<15?k:null;q.tap[k]=frame}
   if(q.run&&!raw[q.run])q.run=null;
   q.raw=raw;for(const k in q.p)out[k]=out[k]||q.p[k]}
  for(const k in latch)delete latch[k];
- menu=out}
+ if(st!=='play')for(const id in G)if(!own.includes(+id))for(const k in out)out[k]=out[k]||G[id][k]&&!!was[id]&&!was[id][k]; // any controller can work the menus
+ was=G;menu=out}
 const pin=i=>{const q=IN[i],r=q.raw;return{l:r.l,r:r.r,u:r.u,d:r.d,run:!!q.run||(i===0&&touchRun),a:q.p.a,b:q.p.b,j:q.p.j}};
 
 /* ---------- Game state ---------- */
@@ -468,8 +493,8 @@ const SK='mansfield-ransom-v1';
 const pack=()=>({got,seen,found,two,zone,beaten,opes,time,checkpoint,p:P.map(p=>({hp:p.hp,max:p.max,cash:p.cash,s:p.s,te:p.te}))});
 function save(){try{localStorage.setItem(SK,JSON.stringify(pack()))}catch(e){}}
 function load(){try{return JSON.parse(localStorage.getItem(SK))}catch(e){return null}}
-function restore(d){got=d.got||{};two=!!d.two;beaten=d.beaten||{};seen=d.seen||{};found=d.found||{};opes=d.opes||0;time=d.time||0;checkpoint=d.checkpoint||0;P=d.p.map((q,i)=>Object.assign(newP(i),q));P.forEach(p=>p.hp=Math.max(p.hp,p.max/2|0));enter(d.zone||0,Z[d.zone||0].home||1);st='play'}
-function begin(n){got={};two=n===2;beaten={};seen={};found={};opes=0;time=0;checkpoint=0;P=[newP(0)];if(two)P.push(newP(1));page=0;st='intro';play('title')}
+function restore(d){got=d.got||{};two=!!d.two;beaten=d.beaten||{};seen=d.seen||{};found=d.found||{};opes=d.opes||0;time=d.time||0;checkpoint=d.checkpoint||0;P=d.p.map((q,i)=>Object.assign(newP(i),q));P.forEach(p=>p.hp=Math.max(p.hp,p.max/2|0));seat();enter(d.zone||0,Z[d.zone||0].home||1);st='play'}
+function begin(n){got={};two=n===2;beaten={};seen={};found={};opes=0;time=0;checkpoint=0;P=[newP(0)];if(two)P.push(newP(1));seat();page=0;st='intro';play('title')}
 function say(s){msg=s;msgT=170}
 function enter(z,side,x){
  zone=z;const q=Z[z];E=[];I=[];FX=[];boss=null;adds=0;bossDone=!q.boss||!!beaten[q.boss];left=(q.c&&seen[z]===2?Math.ceil(q.c/3):q.c)+(two&&q.c?2:0);wind=false;spawnT=70;banner=150;doorT=0;train=-1;prompt='';seen[z]=seen[z]||1;
@@ -684,7 +709,7 @@ function update(){
  case'intro':if(ok){sfx('sel');if(++page>=INTRO.length){enter(0,1);st='play'}}break;
  case'talk':talk.c+=1;if(ok){const full=talk.pages[talk.i].t.length;if(talk.c<full)talk.c=full;else{sfx('sel');talk.c=0;if(++talk.i>=talk.pages.length){const d=talk.done;talk=null;d()}}}break;
  case'play':playTick();break;
- case'pause':if(menu.l||menu.r){tab=(tab+(menu.r?1:2))%3;sfx('sel')}else if(menu.s||menu.b||menu.a){st='play';sfx('sel')}break;
+ case'pause':if(menu.l||menu.r){tab=(tab+(menu.r?1:3))%4;sfx('sel')}else if(tab===3&&menu.a){if(two){swapPads();sfx('sel')}}else if(tab===3&&menu.j){if(two)leave();else if(P[0].hp>0)join()}else if(menu.s||menu.b||menu.a){st='play';sfx('sel')}break;
  case'shop':shopTick();break;
  case'over':pauseT++;if(pauseT>40&&ok){P.forEach(p=>{p.cash=Math.floor(p.cash*10)/20;p.hp=p.max});enter(checkpoint,Z[checkpoint].home||1);st='play'}break;
  case'end':endT++;if(endT%260===0)sfx('baa');if(ok&&endT>30){if(page<ENDING.length){page++;endT=1;sfx('sel')}else if(endT>90){st='title';sel=0;zone=0;try{localStorage.removeItem(SK)}catch(e){}}}break}}
@@ -784,7 +809,7 @@ function draw(){
   R(20,95,216,2,'w');TC('A MADISON HIGH SCHOOL BRAWL',101,'lyel');
   const b=(frame>>3)%2;X.drawImage(sprite(HERO[0],(frame>>5)%3?'stand':'punch',1),34,132);X.drawImage(sprite(HERO[1],(frame>>4)%5?'stand':'kick',1),8,138);X.drawImage(sprite(GANG[5].l[0],(frame>>5)%3?'stand':'hurt',-1),194,132);X.drawImage(sprite(GANG[7].l[1],'walk'+(b+1),-1),220,138);
   const o=titleOpts();o.forEach((q,i)=>{const y=120+i*13+(3-o.length)*6;T(q[0],96,y,i===sel?'w':'lg');if(i===sel)T('>',82+b,y,'lgrn')});
-  TC('ARROWS + Z PUNCH X KICK C JUMP',180,'lg');TC('PLAYER 2: WASD + F G H',191,'lg');TC('UNOFFICIAL FAN HOMAGE',209,'dg');break}
+  TC('ARROWS + Z PUNCH X KICK C JUMP',180,'lg');TC('PLAYER 2: WASD + F G H',191,'lg');TC(padN?'CONTROLLERS FOUND: '+padN:'CONTROLLER? PRESS A BUTTON',202,padN?'lgrn':'lg');TC('UNOFFICIAL FAN HOMAGE',213,'dg');break}
  case'intro':R(0,0,W,H,'k');if(page===0||page===2){X.drawImage(bg(page?3:0),page?-250:-190,14)}else if(page===4)X.drawImage(bg(6),-320,14);else{X.drawImage(bg(7),-96,14);const x=110;R(x-3,64,42,46,'k');R(x-1,66,38,42,'dg');blit(X,RAM,x+8,94,RAMC);for(let i=0;i<8;i++)R(x-1+i*5,66,1,42,'lg')}
   R(0,0,W,14,'k');R(0,136,W,88,'k');if(page===0){X.drawImage(sprite(HERO[0],'stand',1),100,100);if(two)X.drawImage(sprite(HERO[1],'stand',1),72,102)}if(page===2)X.drawImage(sprite(HERO[0],'walk'+((frame>>3)%2+1),1),112,100);if(page===1)X.drawImage(sprite(BOSS.warden.l,'stand',-1),160,102);
   wrap(INTRO[page],30).forEach((l,i)=>T(l,8,146+i*10));if((frame>>4)%2)T('PUNCH >',192,214,'lgrn');break;
@@ -793,7 +818,7 @@ function draw(){
   if(st==='play'&&boss===null&&zone===0&&time<700&&banner<=0){TC(time<430?'DOUBLE-TAP LEFT OR RIGHT TO RUN':'PUNCH NEAR THINGS TO GRAB THEM',6,'w')}
   if(st==='play'&&prompt&&banner<=0){const w=prompt.length*8+8;R(128-w/2,3,w,13,'k');TC(prompt,6,(frame>>4)%2?'w':'lyel')}
   if(st==='talk'){const pg=talk.pages[talk.i];R(0,FLOOR,W,52,'k');R(0,FLOOR,W,1,'w');portrait(pg.L,6,180);T(pg.who,50,176,'or');wrap(pg.t,25).reduce((n,l,i)=>{T(l.slice(0,Math.max(0,talk.c-n)),50,187+i*9);return n+l.length+1},0);}
-  if(st==='pause')[stats,drawMap,drawJobs][tab]();
+  if(st==='pause')[stats,drawMap,drawJobs,drawPlayers][tab]();
   if(st==='over'){R(10,56,236,62,'k');R(12,58,232,58,'dred');TC('YOU GOT CLOBBERED',66,'w');TC('YOU WOKE IN THE NURSE\'S CAR',80,'lyel');TC('WITH HALF YOUR LUNCH MONEY.',90,'lyel');if((frame>>4)%2)TC('PUNCH TO GET UP',104,'w')}break;
  case'shop':drawShop();break;
  case'end':ending()}
@@ -801,12 +826,17 @@ function draw(){
 function stats(){R(10,8,236,158,'k');R(12,10,232,154,'dgrn');R(14,12,228,150,'k');P.forEach((p,i)=>{const x=two?20+i*114:22;X.drawImage(sprite(p.look,'stand',1),x-4,14);T(p.name,x+30,22,i?'pink':'lgrn');T(money(p.cash),x+30,33,'lyel');
   ['pu','ki','we','th','sp','de'].forEach((k,j)=>{T(SN[k],x,52+j*10,'lg');T(p.s[k],x+64,52+j*10);if(!two){R(x+84,53+j*10,32,5,'dg');R(x+84,53+j*10,p.s[k]/2,5,'lgrn')}});T('STAMINA',x,112,'lg');T(Math.ceil(p.hp)+(two?'':'/'+p.max),x+64,112);
   const t=Object.keys(p.te);if(!two){T('MOVES',156,42,'lyel');Object.keys(TECH).forEach((k,j)=>{T(p.te[k]?TECH[k][0].split(' ')[0]:'- - -',156,52+j*10,p.te[k]?'w':'dg')})}else T('MOVES '+t.length+'/'+Object.keys(TECH).length,x,122,'lyel')});
- TC('OPES CAUSED: '+opes,138,'or');TC('MAP >   ENTER: RESUME',150,'g')}
+ TC('OPES CAUSED: '+opes,138,'or');TC('< PLAYERS   MAP >',150,'g')}
 const MAPXY=[[34,54],[60,78],[122,54],[118,102],[212,78],[212,102],[212,126],[164,102],[34,102],[122,78],[212,54],[34,126],[34,30],[212,30],[96,126],[158,126],[164,42]],LINKS=[[13,16],[0,1],[0,2],[2,10],[10,4],[1,3],[3,4],[1,8],[1,9],[9,2],[4,5],[5,6],[6,15],[15,7],[0,12],[12,13],[13,10],[3,14],[14,11],[11,8]];
 const lost=z=>Object.keys(TASK).some(b=>!beaten[b]&&TASK[b].at.some((a,i)=>a[0]===z&&!got[b+i]));
 function drawJobs(){R(4,4,248,164,'k');R(6,6,244,160,'dgrn');R(8,8,240,156,'k');TC('WHO HAS THE GYM KEYS',14,'w');
  KEYS.forEach((b,i)=>{const y=29+i*13,z=Z.findIndex(q=>q.boss===b);T(seen[z]?BOSS[b].n:'???',14,y,beaten[b]?'g':'or');T(beaten[b]?'GOT THE KEY':!seen[z]?'':ready(b)?'GO AND FIGHT!':(b==='pete'?'LUG NUTS':TASK[b].n.split(' ')[TASK[b].hit?0:1])+' '+have(b)+'/'+need(b),130,y,beaten[b]?'g':ready(b)?'lgrn':'w')});
- TC('LOST THINGS ARE YELLOW ON MAP',140,'lyel');TC('< MAP   ENTER: RESUME',153,'g')}
+ TC('LOST THINGS ARE YELLOW ON MAP',140,'lyel');TC('< MAP   PLAYERS >',153,'g')}
+function drawPlayers(){R(4,4,248,164,'k');R(6,6,244,160,'dgrn');R(8,8,240,156,'k');TC('PLAYERS',14,'w');
+ for(let i=0;i<2;i++){const y=31+i*14,on=i<P.length;T(on?NAMES[i]:'PLAYER 2',14,y,on?(i?'pink':'lgrn'):'dg');T(on?using(i):'NOT PLAYING',94,y,on?'w':'g');if(on){R(226,y-1,12,9,'lg');R(227,y,10,7,Object.values(IN[i].raw||{}).some(Boolean)?'lgrn':'k')}}
+ T('CONTROLLERS FOUND: '+padN,14,62,padN?'lyel':'or');T('ONE MISSING? PRESS A BUTTON',14,73,'lg');T('ON IT TO WAKE IT UP.',14,83,'lg');
+ T(two?'PUNCH: SWAP CONTROLS':'',14,99);T(two?'JUMP:  SEND '+NAMES[1]+' HOME':'JUMP:  ADD PLAYER 2',14,110);
+ T('KEYS 1: ARROWS Z X C',14,126,'g');T('KEYS 2: WASD F G H',14,137,'g');TC('< JOBS   STATS >',153,'g')}
 function drawMap(){R(4,4,248,164,'k');R(6,6,244,160,'dgrn');R(8,8,240,156,'k');TC('MANSFIELD',12,'w');
  for(const [a,b] of LINKS){const [x,y]=MAPXY[a],[u,v]=MAPXY[b],on=seen[a]&&seen[b];for(let i=0;i<=40;i++)if(on||i%4<2)R(x+(u-x)*i/40,y+(v-y)*i/40,2,2,on?'lg':'dg')}
  Z.forEach((q,z)=>{const [x,y]=MAPXY[z],me=z===zone,b=q.boss&&!beaten[q.boss];R(x-6,y-5,13,11,'w');R(x-5,y-4,11,9,me&&(frame>>3)%2?'lyel':!seen[z]?'k':b?'red':'grn');if(q.boss&&seen[z])T(beaten[q.boss]?'*':'!',x-3,y-3,'w');if(seen[z]&&lost(z)){R(x+4,y-7,7,7,'k');R(x+5,y-6,5,5,'lyel')}small=true;const n=seen[z]?q.m:'???';const lx=clamp(x-n.length*3,11,246-n.length*6);R(lx-1,y+7,n.length*6+1,9,'k');T(n,lx,y+8,me?'lyel':'w');small=false});
@@ -832,7 +862,7 @@ document.fonts?.ready.then(size);
 addEventListener('resize',size);size();
 let last=0,acc=0,manual=false;
 function loop(t){requestAnimationFrame(loop);if(manual)return;acc=Math.min(acc+(t-last),100);last=t;let did=false;while(acc>=1000/60){update();acc-=1000/60;did=true}if(did){draw();show()}}
-self.RANSOM={TASK,get got(){return got},get runs(){return runs},ready,ground,top,KEYS,get cam(){return cam},get found(){return found},get seen(){return seen},set train(v){train=v},go,SONG,get song(){return song},audio,get AC(){return AC},get master(){return master},grab,sprite,HERO,GANG,BOSS,SHOP,POSE,Z,bg,openShop,hurt,get two(){return two},get talk(){return talk},get s(){return{st,zone,P,E,I,cam,boss,bossDone,left,opes,time,beaten,shop}},manual(v){manual=v},step(n=1){while(n--)update();draw();show()},held,latch,enter,restore,setSt(v){st=v}};
+self.RANSOM={TASK,get own(){return own},get tab(){return tab},get msg(){return msg},get got(){return got},get runs(){return runs},ready,ground,top,KEYS,get cam(){return cam},get found(){return found},get seen(){return seen},set train(v){train=v},go,SONG,get song(){return song},audio,get AC(){return AC},get master(){return master},grab,sprite,HERO,GANG,BOSS,SHOP,POSE,Z,bg,openShop,hurt,get two(){return two},get talk(){return talk},get s(){return{st,zone,P,E,I,cam,boss,bossDone,left,opes,time,beaten,shop}},manual(v){manual=v},step(n=1){while(n--)update();draw();show()},held,latch,enter,restore,setSt(v){st=v}};
 const hot=self.claude?.hot;hot?.snapshot?.(()=>st==='title'||!P.length||st==='end'?{}:{g:pack()});
 const boot=d=>{if(d?.g?.p?.length)restore(d.g);requestAnimationFrame(loop)};
 hot?.ready?hot.ready(boot):boot(hot?.data);

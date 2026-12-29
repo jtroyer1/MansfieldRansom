@@ -15,7 +15,9 @@ Download `index.html` and open it in a browser. There is nothing to install. Pro
 | Kick | X | G |
 | Jump | C | H |
 
-Double-tap left or right to run. Press Up at doors, gates and ladders. Enter opens your stats, then left and right for the map and the list of who has the gym keys. Gamepads and touch screens work too.
+Double-tap left or right to run. Press Up at doors, gates and ladders. Enter opens your stats, then left and right for the map and the list of who has the gym keys. Touch screens work too.
+
+**Controllers:** press a button on each one so the browser can see it. In a one-player game, Start on a second controller adds player 2. With one controller and a keyboard, the controller is player 2. To swap, add or remove a player, press Enter, then left, for the Players page.
 
 ## What's in it
 
