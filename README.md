@@ -21,8 +21,8 @@ Double-tap left or right to run. Press Up at doors, gates and ladders. Enter ope
 
 ## What's in it
 
-- 17 connected areas, from the Reformatory to Malabar Farm, in any order you like
-- 7 crew leaders and one deer holding the 8 gym keys, each wanting something first
+- 20 connected areas, from the Reformatory to Malabar Farm, in any order you like
+- 9 crew leaders and one deer holding the 10 gym keys, each wanting something first
 - Charlie and Chris, the twins of Kingwood Gardens
 - Shops that raise your stats, moves to learn, and a hidden cash stash in every area
 - One or two players
